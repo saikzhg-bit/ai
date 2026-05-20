@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>MIXUE 翻译助手</title>
+  <style>
+    :root{--bg:#fff7f7;--card:#fff;--red:#e60012;--text:#1f1f1f;--muted:#777;--line:#eee;--shadow:0 10px 30px rgba(0,0,0,.08)}
+    *{box-sizing:border-box} body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Microsoft YaHei",sans-serif;background:linear-gradient(180deg,#fff2f2,#fff);color:var(--text)}
+    .app{max-width:760px;margin:0 auto;min-height:100vh;padding:16px 14px 28px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.brand{font-size:22px;font-weight:800;color:var(--red)}.sub{font-size:12px;color:var(--muted);margin-top:2px}.gear{border:0;background:#fff;border-radius:999px;padding:10px 13px;box-shadow:var(--shadow);font-size:15px}.card{background:var(--card);border-radius:22px;box-shadow:var(--shadow);padding:14px;margin-bottom:14px}.label{font-weight:750;margin:0 0 8px;font-size:15px}.hint{font-size:12px;color:var(--muted);margin-top:6px} textarea{width:100%;min-height:132px;resize:vertical;border:1px solid var(--line);outline:none;border-radius:16px;padding:13px;font-size:16px;line-height:1.5;background:#fff} textarea:focus{border-color:#ff9a9a}.row{display:flex;gap:10px;margin-top:10px}.btn{flex:1;border:0;border-radius:14px;padding:13px 12px;font-weight:750;font-size:15px;background:#f2f2f2;color:#222}.btn.primary{background:var(--red);color:#fff}.btn.small{flex:0 0 auto;padding:10px 14px;font-size:14px}.out{white-space:pre-wrap;min-height:88px;border:1px solid var(--line);border-radius:16px;padding:13px;font-size:16px;line-height:1.55;background:#fff}.copyline{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.status{font-size:13px;color:var(--muted);margin:8px 2px 0}.page{display:none}.page.active{display:block}.field{margin:12px 0}.field input,.field select{width:100%;border:1px solid var(--line);border-radius:14px;padding:13px;font-size:15px;outline:none;background:#fff}.back{margin-bottom:12px}.danger{background:#fff4e5;border:1px solid #ffe0aa;border-radius:16px;padding:12px;color:#7a4a00;font-size:13px;line-height:1.5}.footer{font-size:12px;color:#999;text-align:center;margin-top:18px}.pill{display:inline-block;background:#ffe9e9;color:var(--red);border-radius:999px;padding:3px 8px;font-size:12px;font-weight:700}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section id="main" class="page active">
+      <div class="top"><div><div class="brand">MIXUE 翻译助手</div><div class="sub">中文润色 · 墨西哥口语西语</div></div><button class="gear" onclick="showPage('settings')">设置</button></div>
+      <div class="card"><p class="label">输入中文</p><textarea id="input" placeholder="在这里输入，或者点语音说中文……"></textarea><div class="row"><button class="btn" onclick="startVoice()">🎙️ 语音</button><button class="btn primary" onclick="translateText()">生成</button></div><div id="status" class="status"></div></div>
+      <div class="card"><div class="copyline"><p class="label">中文润色版本</p><button class="btn small" onclick="copyText('zhOut')">复制</button></div><div id="zhOut" class="out">等待生成……</div></div>
+      <div class="card"><div class="copyline"><p class="label">西语润色版本 <span class="pill">México</span></p><button class="btn small" onclick="copyText('esOut')">复制</button></div><div id="esOut" class="out">等待生成……</div></div>
+      <div class="footer">API 只保存在你手机浏览器本地，不会写进页面文件</div>
+    </section>
+
+    <section id="settings" class="page">
+      <button class="btn back" onclick="showPage('main')">← 返回主页面</button>
+      <div class="card"><p class="label">API 设置</p><div class="danger">你刚刚发出来的 API Key 建议去 DeepSeek 后台删除并重新生成一次。以后 Key 不要发给任何人，直接填在这里就行。</div>
+        <div class="field"><label>服务商</label><select id="provider"><option value="deepseek">DeepSeek</option><option value="custom">自定义 OpenAI 兼容接口</option></select></div>
+        <div class="field"><label>API Key</label><input id="apiKey" type="password" placeholder="sk-xxxx" /></div>
+        <div class="field"><label>接口地址</label><input id="baseUrl" value="https://api.deepseek.com/chat/completions" /></div>
+        <div class="field"><label>模型</label><input id="model" value="deepseek-chat" /></div>
+        <div class="row"><button class="btn primary" onclick="saveSettings()">保存设置</button><button class="btn" onclick="clearSettings()">清空</button></div><div class="hint">DeepSeek 官方支持 OpenAI 兼容格式，默认模型 deepseek-chat。</div></div>
+    </section>
+  </div>
+<script>
+const $=id=>document.getElementById(id);
+function showPage(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(id).classList.add('active')}
+function loadSettings(){['apiKey','baseUrl','model','provider'].forEach(k=>{const v=localStorage.getItem(k); if(v) $(k).value=v});}
+function saveSettings(){['apiKey','baseUrl','model','provider'].forEach(k=>localStorage.setItem(k,$(k).value.trim())); alert('已保存'); showPage('main')}
+function clearSettings(){['apiKey','baseUrl','model','provider'].forEach(k=>localStorage.removeItem(k));$('apiKey').value='';alert('已清空')}
+function setStatus(t){$('status').textContent=t||''}
+async function copyText(id){const t=$(id).innerText; await navigator.clipboard.writeText(t); setStatus('已复制')}
+function startVoice(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR){alert('当前浏览器不支持语音识别，建议用 Chrome 或 Edge。');return} const r=new SR(); r.lang='zh-CN'; r.interimResults=false; r.maxAlternatives=1; setStatus('正在听你说话……'); r.onresult=e=>{$('input').value=e.results[0][0].transcript; setStatus('已识别，可以点生成')}; r.onerror=()=>setStatus('语音识别失败，可以直接打字'); r.start();}
+async function translateText(){
+  const text=$('input').value.trim(); if(!text){alert('先输入一句中文');return}
+  const apiKey=localStorage.getItem('apiKey')||''; const baseUrl=localStorage.getItem('baseUrl')||'https://api.deepseek.com/chat/completions'; const model=localStorage.getItem('model')||'deepseek-chat';
+  if(!apiKey){showPage('settings'); alert('先在设置里填 API Key'); return}
+  $('zhOut').innerText='生成中……'; $('esOut').innerText='生成中……'; setStatus('正在生成……');
+  const prompt=`你是我的中西双语工作翻译助手。请把用户输入处理成两个版本，必须保持意思完全一致。\n\n要求：\n1. 中文润色：自然、直接、适合工作沟通，不要太官方，不要增加原文没有的信息。\n2. 西语润色：墨西哥本地口语化但保持商务礼貌，适合 WhatsApp/门店/供应商沟通。\n3. 西语必须和中文润色版意思一致，不要扩写，不要漏信息。\n4. 只返回 JSON：{"zh":"...","es":"..."}\n\n用户输入：${text}`;
+  try{
+    const res=await fetch(baseUrl,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},body:JSON.stringify({model,messages:[{role:'user',content:prompt}],temperature:0.3})});
+    const data=await res.json(); if(!res.ok) throw new Error(data.error?.message||JSON.stringify(data));
+    let content=data.choices?.[0]?.message?.content||''; content=content.replace(/```json|```/g,'').trim(); const obj=JSON.parse(content);
+    $('zhOut').innerText=obj.zh||''; $('esOut').innerText=obj.es||''; setStatus('生成完成');
+  }catch(err){$('zhOut').innerText='生成失败'; $('esOut').innerText=String(err.message||err); setStatus('请检查 API Key、余额和网络');}
+}
+loadSettings();
+</script>
+</body>
+</html>
